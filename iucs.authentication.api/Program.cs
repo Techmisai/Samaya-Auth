@@ -1,0 +1,175 @@
+using iucs.authentication.application;
+using iucs.authentication.application.Settings;
+using iucs.authentication.domain;
+using iucs.authentication.domain.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
+
+var builder = WebApplication.CreateBuilder(args);
+
+#region ApplicationUrl
+// -------------------- URL & Kestrel --------------------
+var Url = builder.Configuration.GetValue<string>("ApplicationUrl");
+
+builder.Services.Configure<KestrelServerOptions>(options =>
+{
+    options.ConfigureEndpointDefaults(lo => lo.Protocols = HttpProtocols.Http1AndHttp2);
+});
+#endregion
+
+#region Database
+// -------------------- Database --------------------
+
+var dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
+
+if (!string.IsNullOrEmpty(dbConnectionString))
+{
+    builder.Services.AddDbContext<AuthDbContext>(options =>
+        options.UseNpgsql(dbConnectionString));
+}
+else
+{
+    builder.Services.AddDbContext<AuthDbContext>(options =>
+        options.UseNpgsql(builder.Configuration.GetConnectionString("Connection")));
+}
+#endregion
+
+
+#region Registration
+// -------------------- Application & Infrastructure --------------------
+builder.Services.AddDomainServices();
+builder.Services.AddApplicationServices();
+
+#endregion
+
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve;
+    });
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+
+#region JWT Token
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme()
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "JWT Authorization header using the Bearer scheme."
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] {}
+        }
+    });
+});
+
+var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+var key = builder.Configuration.GetSection("JwtSettings:Key").Get<string>();
+
+builder.Services.AddAuthentication(x =>
+{
+    x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(o =>
+{
+    o.RequireHttpsMetadata = false;
+    o.SaveToken = true;
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(key)),
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.Zero 
+    };
+});
+
+#endregion
+
+#region Cors
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll",
+        builder => builder.AllowAnyOrigin()
+                          .AllowAnyMethod()
+                          .AllowAnyHeader());
+});
+
+var isRedisEnabled = builder.Configuration.GetValue<bool>("IsRedis");
+
+if (isRedisEnabled)
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = builder.Configuration.GetConnectionString("RedisConnection");
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
+
+#endregion
+
+var app = builder.Build();
+
+#region Migration
+// -------------------- Migration --------------------
+using (var scope = app.Services.CreateScope())
+{
+   var services = scope.ServiceProvider;
+   var dbContext = services.GetRequiredService<AuthDbContext>();
+   try
+   {
+       dbContext.Database.Migrate();
+       await Seeder.SeedPermissionsAsync(services);
+   }
+   catch (Exception ex)
+   {
+       Console.WriteLine($"Exception during Migration: {ex.Message}");
+   }
+}
+#endregion
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseCors("AllowAll");
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run(Url);
