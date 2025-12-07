@@ -27,16 +27,30 @@ builder.Services.Configure<KestrelServerOptions>(options =>
 
 var dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
 
+// if (!string.IsNullOrEmpty(dbConnectionString))
+// {
+//     builder.Services.AddDbContext<AuthDbContext>(options =>
+//         options.UseNpgsql(dbConnectionString));
+// }
+// else
+// {
+//     builder.Services.AddDbContext<AuthDbContext>(options =>
+//         options.UseNpgsql(builder.Configuration.GetConnectionString("Connection")));
+// }
+
 if (!string.IsNullOrEmpty(dbConnectionString))
 {
     builder.Services.AddDbContext<AuthDbContext>(options =>
-        options.UseNpgsql(dbConnectionString));
+        options.UseNpgsql(dbConnectionString, sqlOptions =>
+            sqlOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 }
 else
 {
     builder.Services.AddDbContext<AuthDbContext>(options =>
-        options.UseNpgsql(builder.Configuration.GetConnectionString("Connection")));
+        options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"), sqlOptions =>
+            sqlOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 }
+
 #endregion
 
 
@@ -137,6 +151,11 @@ else
 
 #endregion
 
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.HttpsPort = 7097;
+});
+
 var app = builder.Build();
 
 #region Migration
@@ -164,7 +183,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 
 app.UseAuthentication();

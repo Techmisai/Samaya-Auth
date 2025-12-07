@@ -78,28 +78,44 @@ namespace Iucs.Eduverse.Domain.Repositories
         {
             try
             {
-                IQueryable<T> query = _dbSet.AsNoTracking();
                 if (typeof(T) == typeof(User))
                 {
-                    query = query.Include("Role")
-                        .Include("UserPermissions.Project")
-                        .Include("UserModulePermissions.Module")
-                        .Include("UserModulePermissions.Permission")
-                        .Include("RoleModulePermissions.Module")
-                        .Include("RoleModulePermissions.Permission");
-                }
-                if (predicate != null)
-                {
-                    query = query.Where(predicate);
+                    var query = _dbContext.Users
+                        .Include(u => u.UserPermissions).ThenInclude(p => p.Project)
+                        .Include(u => u.Role.RoleModulePermissions).ThenInclude(r => r.Module)
+                        .Include(u => u.Role.RoleModulePermissions).ThenInclude(r => r.Permission)
+                        .Include(u => u.UserModulePermissions).ThenInclude(m => m.Module)
+                        .Include(u => u.UserModulePermissions).ThenInclude(m => m.Permission)
+                        .Include(u => u.UserMenuPermissions).ThenInclude(m => m.Permission)
+                        .Include(u => u.Role.RoleMenuPermissions).ThenInclude(m => m.Permission)
+                        .Include(u => u.Role.RolePermissions).ThenInclude(r => r.Application)
+                        .AsNoTracking()
+                        .AsQueryable();
+
+                    if (predicate != null)
+                    {
+                        query = query.Where(predicate as Expression<Func<User, bool>>);
+                    }
+
+                    return (IEnumerable<T>)await query.ToListAsync();
                 }
 
-                return await query.ToListAsync();
+                // Non-user fallback
+                IQueryable<T> normalQuery = _dbSet.AsNoTracking();
+
+                if (predicate != null)
+                {
+                    normalQuery = normalQuery.Where(predicate);
+                }
+
+                return await normalQuery.ToListAsync();
             }
             catch (Exception ex)
             {
                 throw new Exception(ex.Message);
             }
         }
+        
         public async Task<T?> GetByIdAsync(Expression<Func<T, bool>> predicate)
         {
             //return await _dbContext.Set<T>().SingleOrDefaultAsync(predicate);
