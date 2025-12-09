@@ -36,7 +36,7 @@ public class MenuSeeder
 
             new Menu { MenuId = 23, Name = "Dashboard", DisplayName = "Dashboard", Icon = "fas fa-fire", Url = "/attendance-dashboard", ParentId = null, OrderNo = 1, IsActive = true, ApplicationId = 1, SubHeading = "Dashboard" },
             new Menu { MenuId = 24, Name = "Employee Registration", DisplayName = "Registration", Icon = "fa-solid fa-address-card", Url = "/employee-registration", ParentId = null, OrderNo = 2, IsActive = true, ApplicationId = 1, SubHeading = "Management" },
-            new Menu { MenuId = 73, Name = "Employee Details", DisplayName = "Employee Details", Icon = "fa-solid fa-file-lines", Url = "/employee-registration", ParentId = null, OrderNo = 3, IsActive = true, ApplicationId = 1, SubHeading = null },
+            new Menu { MenuId = 73, Name = "Employee Details", DisplayName = "Employee Details", Icon = "fa-solid fa-file-lines", Url = "/employeedetails", ParentId = null, OrderNo = 3, IsActive = true, ApplicationId = 1, SubHeading = null },
             new Menu { MenuId = 18, Name = "Employees Approve", DisplayName = "Employees Approve", Icon = "fas fa-user", Url = "/employees", ParentId = null, OrderNo = 4, IsActive = true, ApplicationId = 1, SubHeading = null },
             new Menu { MenuId = 19, Name = "Leaves Approve", DisplayName = "Leaves Approve", Icon = "fa-solid fa-calendar-check", Url = "/leaves", ParentId = null, OrderNo = 5, IsActive = true, ApplicationId = 1, SubHeading = null },
             new Menu { MenuId = 20, Name = "Over Time Approve", DisplayName = "Over Time Approve", Icon = "fa-solid fa-address-book", Url = "/ot-approve", ParentId = null, OrderNo = 6, IsActive = true, ApplicationId = 1, SubHeading = null },
