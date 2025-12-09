@@ -35,6 +35,19 @@ namespace iucs.authentication.domain.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Menu>(entity =>
+            {
+                entity.ToTable("Menus", "public");
+                entity.HasKey(e => e.MenuId);
+
+                entity.HasMany(e => e.Children)
+                    .WithOne(e => e.Parent)
+                    .HasForeignKey(e => e.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                    
+                entity.Property(e => e.IsActive).IsRequired();
+            });
+
             modelBuilder.Entity<UserPermission>()
                 .HasKey(up => new { up.UserId, up.ProjectId });
 

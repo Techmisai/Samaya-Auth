@@ -253,7 +253,7 @@ namespace iucs.authentication.domain.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Menus");
+                    b.ToTable("Menus", "public");
                 });
 
             modelBuilder.Entity("iucs.authentication.domain.Entity.Masters.Module", b =>

@@ -162,18 +162,33 @@ var app = builder.Build();
 // -------------------- Migration --------------------
 using (var scope = app.Services.CreateScope())
 {
-   var services = scope.ServiceProvider;
-   var dbContext = services.GetRequiredService<AuthDbContext>();
-   try
-   {
-       dbContext.Database.Migrate();
-       await Seeder.SeedPermissionsAsync(services);
-   }
-   catch (Exception ex)
-   {
-       Console.WriteLine($"Exception during Migration: {ex.Message}");
-   }
+    var services = scope.ServiceProvider;
+    var dbContext = services.GetRequiredService<AuthDbContext>();
+    try
+    {
+        Console.WriteLine("Starting database migration...");
+        dbContext.Database.Migrate();
+        Console.WriteLine("Database migration completed.");
+
+        Console.WriteLine("Seeding permissions...");
+        await Seeder.SeedPermissionsAsync(services);
+        Console.WriteLine("Permissions seeded.");
+
+        Console.WriteLine("Seeding menus...");
+        var menuSeeder = new MenuSeeder(dbContext);
+        await menuSeeder.SeedAsync();
+        Console.WriteLine("Menus seeded successfully.");
+
+        // Optional: log current count in DB
+        var count = await dbContext.Menus.CountAsync();
+        Console.WriteLine($"Menus table now has {count} records.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Exception during migration or seeding: {ex}");
+    }
 }
+
 #endregion
 
 // Configure the HTTP request pipeline.
