@@ -90,14 +90,15 @@ namespace iucs.authentication.domain.Repositories
         }
         public async Task<List<Menu>> GetMenusByRoleAndProjectIdAsync(int roleId, int projectId)
         {
-            var menu = await _dbContext.RoleMenuPermissions
+            var menus = await _dbContext.RoleMenuPermissions
                 .Include(rp => rp.Menu)
-                .Where(rp => rp.RoleId == roleId && rp.IsActive)
+                .Where(rp => rp.RoleId == roleId && rp.IsActive && rp.Menu.ApplicationId == projectId)
                 .Select(rp => rp.Menu)
-                .Distinct()
+                .GroupBy(m => m.MenuId)
+                .Select(g => g.First())
                 .ToListAsync();
-            var resultMenu = menu.Where(m => m.ApplicationId == projectId).ToList();
-            return resultMenu;
+
+            return menus;
         }
         public async Task UpdatePasswordAsync(string empCode, string newPassword)
         {
