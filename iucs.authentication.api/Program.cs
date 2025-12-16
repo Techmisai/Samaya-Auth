@@ -168,13 +168,6 @@ using (var scope = app.Services.CreateScope())
     {
         dbContext.Database.Migrate();
         await Seeder.SeedPermissionsAsync(services);
-
-        Console.WriteLine("Seeding menus...");
-        var menuSeeder = new MenuSeeder(dbContext);
-        await menuSeeder.SeedAsync();
-        Console.WriteLine("Menus seeded successfully.");
-        var count = await dbContext.Menus.CountAsync();
-        Console.WriteLine($"Menus table now has {count} records.");
     }
     catch (Exception ex)
     {
@@ -200,4 +193,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 var appUrl = "http://0.0.0.0:80";
+// var appUrl = "http://0.0.0.0:30016";
+
 app.Run(appUrl);
