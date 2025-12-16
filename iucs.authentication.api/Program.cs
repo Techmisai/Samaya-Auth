@@ -192,7 +192,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-var appUrl = "http://0.0.0.0:80";
-// var appUrl = "http://0.0.0.0:30016";
+// var appUrl = "http://0.0.0.0:80";
+var appUrl = "http://0.0.0.0:30016";
 
 app.Run(appUrl);
