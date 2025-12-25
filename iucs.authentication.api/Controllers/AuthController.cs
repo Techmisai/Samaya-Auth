@@ -45,14 +45,19 @@ namespace iucs.authentication.api.Controllers
                 {
                     return BadRequest("One or More Field Required");
                 }
-                var clientIdClaim = User.FindFirst("ClientId")?.Value;
+                var clientIdClaim =
+                    User.FindFirst("ClientId")?.Value ??
+                    User.FindFirst("clientid")?.Value;
+
                 if (string.IsNullOrEmpty(clientIdClaim))
-                {
                     return Unauthorized("ClientId claim is missing");
-                }
-                var clientId = Guid.Parse(clientIdClaim);
+
+                if (!int.TryParse(clientIdClaim, out var clientId))
+                    return BadRequest("Invalid ClientId format. Expected numeric value.");
+
                 var user = await _authService.CreateAsync(createUserDto, clientIdClaim);
                 return Ok(user);
+
             }
             catch (Exception ex)
             {
