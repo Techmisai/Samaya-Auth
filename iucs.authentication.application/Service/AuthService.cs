@@ -89,7 +89,17 @@ namespace iucs.authentication.application.Service
             }
 
             // Step 2: Validate password
-            bool isValid = await _authRepository.ValidateByEmailAsync(user.Email, loginRequest.Password);
+            // bool isValid = await _authRepository.ValidateByEmailAsync(user.Email, loginRequest.Password);
+            // if (!isValid)
+            // {
+            //     return null;
+            // }
+
+            bool isValid = _authRepository.VerifyPassword(
+                loginRequest.Password,
+                user.Password
+            );
+
             if (!isValid)
             {
                 return null;
