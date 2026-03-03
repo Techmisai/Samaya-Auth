@@ -1,4 +1,5 @@
-﻿using iucs.authentication.domain.Entity.Common;
+﻿using iucs.authentication.domain.Entity;
+using iucs.authentication.domain.Entity.Common;
 using iucs.authentication.domain.Entity.Masters;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -30,6 +31,7 @@ namespace iucs.authentication.domain.Data
         public DbSet<Client> Client { get; set; }
         public DbSet<Configration> Configration { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<SystemInfo> SystemInfo => Set<SystemInfo>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -139,6 +141,13 @@ namespace iucs.authentication.domain.Data
                 .HasOne(rmp => rmp.Client)
                 .WithMany(c => c.RoleMenuPermissions)
                 .HasForeignKey(rmp => rmp.ClientId);
+            modelBuilder.Entity<SystemInfo>().HasData(
+                new SystemInfo
+                {
+                    Id = 1,
+                    Version = "1.0.0"
+                }
+            );
         }
 
     }

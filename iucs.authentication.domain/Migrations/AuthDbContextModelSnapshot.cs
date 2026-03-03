@@ -629,6 +629,31 @@ namespace iucs.authentication.domain.Migrations
                     b.ToTable("UserPermissions");
                 });
 
+            modelBuilder.Entity("iucs.authentication.domain.Entity.SystemInfo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemInfo");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Version = "1.0.0"
+                        });
+                });
+
             modelBuilder.Entity("iucs.authentication.domain.Entity.Masters.Application", b =>
                 {
                     b.HasOne("iucs.authentication.domain.Entity.Masters.Client", "Client")

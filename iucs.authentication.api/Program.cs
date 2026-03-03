@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
+using iucs.authentication.application.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +59,7 @@ else
 // -------------------- Application & Infrastructure --------------------
 builder.Services.AddDomainServices();
 builder.Services.AddApplicationServices();
+builder.Services.AddScoped<SystemService>();
 
 #endregion
 
