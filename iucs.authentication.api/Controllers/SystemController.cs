@@ -6,7 +6,7 @@ namespace iucs.authentication.api.Controllers
     [Route("api/system")]
     public class SystemController : ControllerBase
     {
-        private const string APP_VERSION = "1.0.0";
+        private const string APP_VERSION = "1.0.1";
 
         [HttpGet("version")]
         public IActionResult GetVersion()
