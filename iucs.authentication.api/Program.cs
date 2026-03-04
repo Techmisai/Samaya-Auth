@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using iucs.authentication.application.Service;
+using iucs.attendance.application.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -162,14 +163,47 @@ var app = builder.Build();
 
 #region Migration
 // -------------------- Migration --------------------
+
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var dbContext = services.GetRequiredService<AuthDbContext>();
+
     try
     {
         dbContext.Database.Migrate();
-        await Seeder.SeedPermissionsAsync(services);
+
+        var configPath = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "..",
+            "config",
+            "seeder-config.json"
+        );
+
+        bool runSeeder = false;
+
+        if (File.Exists(configPath))
+        {
+            var json = await File.ReadAllTextAsync(configPath);
+            var doc = System.Text.Json.JsonDocument.Parse(json);
+            runSeeder = doc.RootElement.GetProperty("runSeeder").GetBoolean();
+        }
+
+        if (runSeeder)
+        {
+            Console.WriteLine("Running Permission Seeder...");
+
+            await Seeder.SeedPermissionsAsync(services);
+
+            var updated = "{ \"runSeeder\": false }";
+            await File.WriteAllTextAsync(configPath, updated);
+
+            Console.WriteLine("Seeder completed.");
+        }
+        else
+        {
+            Console.WriteLine("Seeder skipped.");
+        }
     }
     catch (Exception ex)
     {
@@ -194,7 +228,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-var appUrl = "http://0.0.0.0:80";
-// var appUrl = "http://0.0.0.0:30016";
+// var appUrl = "http://0.0.0.0:80";
+var appUrl = "http://0.0.0.0:30016";
 
 app.Run(appUrl);
